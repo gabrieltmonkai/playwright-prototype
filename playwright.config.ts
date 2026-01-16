@@ -2,12 +2,6 @@ require("dotenv").config();
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// require('dotenv').config();
-
-/**
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
@@ -48,6 +42,7 @@ export default defineConfig({
           args: [
             "--use-fake-ui-for-media-stream",
             "--use-fake-device-for-media-stream",
+            `--use-file-for-fake-video-capture=${process.cwd()}/mocked-videos/civic.y4m`,
           ],
         },
       },

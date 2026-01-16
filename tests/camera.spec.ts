@@ -1,51 +1,52 @@
-import { test, expect } from "@playwright/test";
+import { test } from "@playwright/test";
+import InspectionPage from "../helpers/inspection-page.helper";
+import { VehicleParts } from "../helpers/common.types";
 
 test.describe("Camera Functionality", () => {
-  test("should navigate to homepage and click confirm button", async ({
+  test("existing incomplete inspection - capture rear left part", async ({
     page,
   }) => {
-    // Navigate to the homepage
-    await page.goto("/?i=" + process.env.I + "&t=" + process.env.T);
+    const inspectionPage = new InspectionPage(page);
 
-    // Wait for the page to load
-    await page.waitForLoadState("networkidle");
+    // Navigate and authenticate
+    await inspectionPage.navigateWithAuth();
 
-    // Locate the capture button and click it
-    const confirmButton = page.locator('[data-testid="monk-btn"]');
-    await expect(confirmButton).toBeVisible();
-    await confirmButton.click();
+    // Handle initial confirmation flow
+    await inspectionPage.confirmAndNavigateBack();
 
-    // Identify X button by testId and svg nesting and click it to close any backdrop
-    // const backdropCloseButton = page.locator('[data-testid="monk-btn"]', {
-    //   has: page.locator("svg"),
-    // });
-    // if (await backdropCloseButton.isVisible())
-    //   await backdropCloseButton.click();
+    // Skip onboarding tutorial
+    await inspectionPage.skipTutorial(4);
 
-    // await page.waitForTimeout(3000);
+    // Verify camera is working
+    await inspectionPage.verifyCameraActive();
 
-    // Locate the validate button by testid and text "Validate" and click it
-    const validateButton = page.locator('[data-testid="monk-btn"]', {
-      hasText: "Validate",
-    });
-    await expect(validateButton).toBeVisible();
+    // Navigate to specific car part and capture
+    await inspectionPage.selectVehiclePart(VehicleParts.RearLeft);
+    await inspectionPage.closeTutorialOverlay();
 
-    // Locate back icon button: testId is monk-btn and its sibling is a div containing text Photos
-    // Create the locator for this button: <div><button data-testid="monk-btn">...</button><div>Photos></div></div>
-    const backButton = page.locator('[data-testid="monk-btn"]').filter({
-      has: page.locator('path[d^="M16.62"]'),
-    });
-    await expect(backButton).toBeVisible();
-    await backButton.click();
+    // Take picture
+    await inspectionPage.takePicture();
+  });
 
-    // Press next button four times to skip through tutorial
-    for (let i = 0; i < 4; i++) {
-      const nextButton = page.locator('[data-testid="monk-btn"]', {
-        hasText: "Next",
-      });
-      await expect(nextButton).toBeVisible();
-      await page.waitForTimeout(200);
-      await nextButton.click();
-    }
+  test("new inspection - capture front door left", async ({ page }) => {
+    const inspectionPage = new InspectionPage(page);
+
+    // Navigate and authenticate
+    await inspectionPage.navigateWithAuth(false);
+
+    // Start new inspection flow
+    await inspectionPage.pressConfirmButton();
+
+    // Skip onboarding tutorial
+    await inspectionPage.skipTutorial(4);
+
+    // Verify camera is working
+    await inspectionPage.verifyCameraActive();
+
+    // Navigate to specific car part and capture
+    await inspectionPage.selectVehiclePart(VehicleParts.FrontDoorLeft);
+
+    // Take picture
+    await inspectionPage.takePicture();
   });
 });
